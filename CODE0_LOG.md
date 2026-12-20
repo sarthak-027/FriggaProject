@@ -20,7 +20,6 @@ Both sides run. Ready for the User model and auth.
 
 ---
 ## Entry 2: User model and authentication
-
 **Stage:** Database integration + API creation
 
 **What I asked Code0:**
