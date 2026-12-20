@@ -1,14 +1,63 @@
+const path = require("path");
+require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
+
 const express = require("express");
+const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 const port = process.env.PORT || 5000;
 
 app.use(express.json());
 
+app.use("/api/auth", authRoutes);
+
 app.get("/", (req, res) => {
-  res.json({ message: "DeployLog API" });
+  res.json({ success: true, message: "DeployLog API" });
 });
 
-app.listen(port, () => {
-  console.log(`DeployLog API listening on port ${port}`);
+app.use((req, res, next) => {
+  const error = new Error("Route not found");
+  error.statusCode = 404;
+  next(error);
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  if (error.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: "Email is already registered",
+    });
+  }
+
+  const statusCode = error.statusCode || error.status || 500;
+  const message =
+    statusCode < 500 ? error.message : "Internal server error";
+
+  res.status(statusCode).json({ success: false, message });
+});
+
+async function startServer() {
+  if (
+    !process.env.JWT_SECRET ||
+    process.env.JWT_SECRET.startsWith("replace-") ||
+    Buffer.byteLength(process.env.JWT_SECRET, "utf8") < 32
+  ) {
+    throw new Error("Set a random JWT_SECRET of at least 32 bytes in the root .env file");
+  }
+
+  await connectDB();
+
+  app.listen(port, () => {
+    console.log(`DeployLog API listening on port ${port}`);
+  });
+}
+
+startServer().catch((error) => {
+  console.error("Failed to start DeployLog API:", error.message);
+  process.exitCode = 1;
 });

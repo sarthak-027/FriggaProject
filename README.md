@@ -9,19 +9,27 @@ DeployLog is a release deployment logbook built with MongoDB, Express, React, an
 
 ## Getting started
 
-1. `.env.example` documents the settings planned for local development. The starter server currently reads `PORT` from the process environment and defaults to `5000`.
-2. Install and start the API:
+1. Copy `.env.example` to `.env` in the project root.
+2. Set `JWT_SECRET` to a random value of at least 32 bytes and make sure `MONGODB_URI` points to a running MongoDB instance.
+3. Install and start the API:
 
    ```sh
    npm install --prefix server
    npm start --prefix server
    ```
 
-3. In another terminal, install and start the client:
+4. In another terminal, install and start the client:
 
    ```sh
    npm install --prefix client
    npm run dev --prefix client
    ```
 
-The application features will be added in later steps.
+## Authentication API
+
+- `POST /api/auth/register` with `{ "email": "name@example.com", "password": "at-least-8-characters" }` creates an account and returns a JWT. Passwords must be at least 8 characters and no more than 72 UTF-8 bytes.
+- `POST /api/auth/login` with the same fields returns a JWT for an existing account.
+- `GET /api/auth/me` returns the signed-in user's ID and email when given a valid token.
+- Send the token in an `Authorization: Bearer <token>` header when calling protected routes.
+
+The password is stored as a bcrypt hash and is not included in API responses. The auth middleware is ready for routes added in later steps.
