@@ -100,3 +100,31 @@ Build the Deployment model and create, list, view, and delete endpoints with sem
 Deployment endpoints work with validation and duplicate protection. Ready for filters and stats.
 
 ---
+
+## Entry 5: Deployment filters and stats endpoint
+
+**Stage:** API creation + database queries
+
+**What I asked Code0:**
+Add list filters (service, environment, status only) and a stats endpoint with totals, success vs failed counts, failure rate, and the last deployment per environment.
+
+**What it produced:**
+- Query-param filters that are added to the Mongo query only when present, always combined with the owner filter
+- A stats endpoint scoped to the logged-in user
+- A failure rate calculation with a guard for zero deployments
+
+**What I verified myself:**
+- Created 5 deployments across dev, staging, and prod with mixed statuses
+- `?environment=prod` returned only prod items
+- `?environment=prod&status=failed` returned only items matching both (AND behaviour)
+- `?environment=qa` returned 400 or an empty list and did not crash
+- Stats totals matched my manual count, and the failure rate matched failed ÷ total × 100
+- A new user with no deployments got a failure rate of 0, and could not see my data
+
+**What I changed:**
+(fill in, or write "nothing")
+
+**Outcome:**
+Filters and stats work and are scoped per user. The backend is complete.
+
+---
