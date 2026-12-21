@@ -49,3 +49,54 @@ No rate limiting on auth routes, and the duplicate-email response reveals that a
 Auth works end to end and protected routes are ready for services and deployments.
 
 ---
+
+## Entry 3: Service CRUD
+
+**Stage:** API creation
+
+**What I asked Code0:**
+Build create, list, and delete endpoints for services, protected by the JWT middleware.
+
+**What it produced:**
+Service model, controller, and routes. The owner is taken from `req.user.id`, and delete filters by both id and owner.
+
+**What I verified myself:**
+- Ran a 7-request Postman collection: create 201, list 200, missing name 400, no token 401, delete own 200, fake id 404
+- Read the controller to confirm the owner comes from the token, not the request body
+- Confirmed deleting another user's service returns 404 and not 403
+
+**What I changed:**
+(fill in, or write "nothing")
+
+**Outcome:**
+Service endpoints work and are scoped to the logged-in user.
+
+---
+## Entry 4: Deployment model and CRUD
+
+**Stage:** Database integration + API creation
+
+**What I asked Code0:**
+Build the Deployment model and create, list, view, and delete endpoints with semver validation, enum checks, and a duplicate rule.
+
+**What it produced:**
+- Deployment model with required fields, enums for environment and status, and a semver check on `version`
+- A compound unique index on service + environment + version, with a duplicate converted into a 409 response
+- Controller and routes protected by the auth middleware, with `deployedBy` set from `req.user.id`
+
+**What I verified myself:**
+- Created a valid deployment and got 201
+- Posted the same deployment again and got 409
+- Sent versions like `abc` and `1.2` and got 400
+- Sent an environment outside the enum and got 400
+- Confirmed a request with no token returns 401
+- Read the model to find the compound unique index, and the controller to confirm `deployedBy` is not taken from the request body
+- Checked the saved documents in Atlas
+
+**What I changed:**
+(fill in, or write "nothing")
+
+**Outcome:**
+Deployment endpoints work with validation and duplicate protection. Ready for filters and stats.
+
+---
