@@ -14,6 +14,25 @@ const deploymentRoutes = require("./routes/deploymentRoutes");
 const app = express();
 const port = process.env.PORT || 5000;
 
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const isLocalViteOrigin =
+    origin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+
+  if (isLocalViteOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
+
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
@@ -68,7 +87,11 @@ async function startServer() {
   });
 }
 
-startServer().catch((error) => {
-  console.error("Failed to start DeployLog API:", error.message);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error("Failed to start DeployLog API:", error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = app;
