@@ -33,3 +33,11 @@ DeployLog is a release deployment logbook built with MongoDB, Express, React, an
 - Send the token in an `Authorization: Bearer <token>` header when calling protected routes.
 
 The password is stored as a bcrypt hash and is not included in API responses. The auth middleware is ready for routes added in later steps.
+
+## Services API
+
+All service endpoints require `Authorization: Bearer <token>`.
+
+- `POST /api/services` with `{ "name": "API", "description": "Production API" }` creates a service owned by the signed-in user.
+- `GET /api/services` lists only the signed-in user's services.
+- `DELETE /api/services/:id` deletes one of the signed-in user's services. Other users' services are not exposed or deletable.
