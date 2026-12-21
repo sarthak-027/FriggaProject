@@ -41,3 +41,14 @@ All service endpoints require `Authorization: Bearer <token>`.
 - `POST /api/services` with `{ "name": "API", "description": "Production API" }` creates a service owned by the signed-in user.
 - `GET /api/services` lists only the signed-in user's services.
 - `DELETE /api/services/:id` deletes one of the signed-in user's services. Other users' services are not exposed or deletable.
+
+## Deployments API
+
+All deployment endpoints require `Authorization: Bearer <token>` and only include deployments for services owned by the signed-in user.
+
+- `POST /api/deployments` with `{ "service": "<service-id>", "version": "1.2.0", "environment": "prod", "status": "success", "commitUrl": "https://example.com/commit/abc", "notes": "Release notes" }` creates a deployment. `commitUrl` and `notes` are optional; `deployedBy` is taken from the signed-in user.
+- `GET /api/deployments` lists deployments for your services.
+- `GET /api/deployments/:id` views one of your deployments.
+- `DELETE /api/deployments/:id` deletes one of your deployments.
+
+Versions must be stable `major.minor.patch` values such as `1.2.0`. Environments are `dev`, `staging`, or `prod`; statuses are `success`, `failed`, or `rolled_back`. A version can be deployed only once per service and environment.

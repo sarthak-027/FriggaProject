@@ -9,6 +9,7 @@ const express = require("express");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const serviceRoutes = require("./routes/serviceRoutes");
+const deploymentRoutes = require("./routes/deploymentRoutes");
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -17,6 +18,7 @@ app.use(express.json());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
+app.use("/api/deployments", deploymentRoutes);
 
 app.get("/", (req, res) => {
   res.json({ success: true, message: "DeployLog API" });
@@ -34,9 +36,12 @@ app.use((error, req, res, next) => {
   }
 
   if (error.code === 11000) {
+    const message = error.keyPattern?.service
+      ? "Version is already deployed to this service and environment"
+      : "Email is already registered";
     return res.status(409).json({
       success: false,
-      message: "Email is already registered",
+      message,
     });
   }
 
