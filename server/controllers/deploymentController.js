@@ -94,11 +94,56 @@ async function createDeployment(req, res, next) {
 
 async function listDeployments(req, res, next) {
   try {
-    const services = await Service.find({ owner: req.user.id }).select("_id");
+    const { service, environment, status } = req.query;
+
+    if (service && !mongoose.isValidObjectId(service)) {
+      return res.status(400).json({
+        success: false,
+        message: "Service ID is invalid",
+      });
+    }
+
+    if (environment && !["dev", "staging", "prod"].includes(environment)) {
+      return res.status(400).json({
+        success: false,
+        message: "Environment must be dev, staging, or prod",
+      });
+    }
+
+    if (status && !["success", "failed", "rolled_back"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Status must be success, failed, or rolled_back",
+      });
+    }
+
+    const serviceFilter = { owner: req.user.id };
+    if (service) {
+      serviceFilter._id = service;
+    }
+
+    const services = await Service.find(serviceFilter).select("_id");
+
+    if (service && services.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Service not found",
+      });
+    }
+
     const serviceIds = services.map((service) => service._id);
-    const deployments = await Deployment.find({
+    const deploymentFilter = {
       service: { $in: serviceIds },
-    })
+    };
+
+    if (environment) {
+      deploymentFilter.environment = environment;
+    }
+    if (status) {
+      deploymentFilter.status = status;
+    }
+
+    const deployments = await Deployment.find(deploymentFilter)
       .populate("service", "name")
       .populate("deployedBy", "email")
       .sort({ createdAt: -1 });
@@ -106,6 +151,82 @@ async function listDeployments(req, res, next) {
     res.json({
       success: true,
       data: { deployments },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getDeploymentStats(req, res, next) {
+  try {
+    const services = await Service.find({ owner: req.user.id }).select("_id");
+    const serviceIds = services.map((service) => service._id);
+    const baseMatch = { service: { $in: serviceIds } };
+
+    const [totals] = await Deployment.aggregate([
+      { $match: baseMatch },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          success: {
+            $sum: { $cond: [{ $eq: ["$status", "success"] }, 1, 0] },
+          },
+          failed: {
+            $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] },
+          },
+        },
+      },
+    ]);
+
+    const lastByEnvironment = await Deployment.aggregate([
+      { $match: baseMatch },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: "$environment",
+          deployment: { $first: "$$ROOT" },
+        },
+      },
+      {
+        $lookup: {
+          from: "services",
+          localField: "deployment.service",
+          foreignField: "_id",
+          as: "service",
+        },
+      },
+      { $unwind: "$service" },
+      {
+        $project: {
+          _id: 0,
+          environment: "$_id",
+          deployment: {
+            _id: "$deployment._id",
+            service: {
+              _id: "$service._id",
+              name: "$service.name",
+            },
+            version: "$deployment.version",
+            status: "$deployment.status",
+            createdAt: "$deployment.createdAt",
+          },
+        },
+      },
+    ]);
+
+    const total = totals?.total || 0;
+    const failed = totals?.failed || 0;
+
+    res.json({
+      success: true,
+      data: {
+        totalDeployments: total,
+        successCount: totals?.success || 0,
+        failedCount: failed,
+        failureRate: total === 0 ? 0 : Number(((failed / total) * 100).toFixed(2)),
+        lastDeploymentByEnvironment: lastByEnvironment,
+      },
     });
   } catch (error) {
     next(error);
@@ -194,6 +315,7 @@ async function deleteDeployment(req, res, next) {
 module.exports = {
   createDeployment,
   listDeployments,
+  getDeploymentStats,
   getDeployment,
   deleteDeployment,
 };
